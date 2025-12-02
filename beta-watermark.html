@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BETA Watermark Generator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            color: #e0e0e0;
+            padding: 2rem;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 0.5rem;
+            font-size: 2rem;
+            color: #fff;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #888;
+            margin-bottom: 2rem;
+            font-size: 0.9rem;
+        }
+
+        .controls {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .control-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1.5rem;
+            align-items: flex-end;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .control-group label {
+            font-size: 0.85rem;
+            color: #aaa;
+            font-weight: 500;
+        }
+
+        .control-group input[type="text"],
+        .control-group input[type="number"],
+        .control-group select {
+            padding: 0.6rem 0.8rem;
+            border-radius: 6px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(0, 0, 0, 0.3);
+            color: #fff;
+            font-size: 0.95rem;
+            min-width: 120px;
+        }
+
+        .control-group input[type="range"] {
+            width: 120px;
+            cursor: pointer;
+        }
+
+        .range-value {
+            font-size: 0.8rem;
+            color: #888;
+            text-align: center;
+        }
+
+        .upload-area {
+            border: 2px dashed rgba(255, 255, 255, 0.3);
+            border-radius: 12px;
+            padding: 3rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: rgba(255, 255, 255, 0.02);
+            margin-bottom: 1.5rem;
+        }
+
+        .upload-area:hover {
+            border-color: #4a9eff;
+            background: rgba(74, 158, 255, 0.05);
+        }
+
+        .upload-area.dragover {
+            border-color: #4a9eff;
+            background: rgba(74, 158, 255, 0.1);
+        }
+
+        .upload-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+
+        .upload-text {
+            font-size: 1.1rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .upload-hint {
+            font-size: 0.85rem;
+            color: #666;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        .preview-container {
+            display: none;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            padding: 1.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .preview-container.active {
+            display: block;
+        }
+
+        .preview-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .image-info {
+            font-size: 0.85rem;
+            color: #888;
+        }
+
+        .canvas-wrapper {
+            display: flex;
+            justify-content: center;
+            background: repeating-conic-gradient(#333 0% 25%, #444 0% 50%) 50% / 20px 20px;
+            border-radius: 8px;
+            overflow: hidden;
+            margin-bottom: 1rem;
+        }
+
+        #canvas {
+            max-width: 100%;
+            height: auto;
+        }
+
+        .button-row {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 0.8rem 1.5rem;
+            border-radius: 8px;
+            border: none;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #4a9eff, #2d7dd2);
+            color: #fff;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(74, 158, 255, 0.4);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #28a745, #20863a);
+            color: #fff;
+        }
+
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(40, 167, 69, 0.4);
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding: 1rem;
+            }
+
+            .control-row {
+                flex-direction: column;
+            }
+
+            .control-group {
+                width: 100%;
+            }
+
+            .control-group input[type="text"],
+            .control-group input[type="number"],
+            .control-group select {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🏷️ BETA Watermark Generator</h1>
+        <p class="subtitle">100% client-side • No uploads • Preserves original resolution</p>
+
+        <div class="controls">
+            <div class="control-row">
+                <div class="control-group">
+                    <label>Watermark Text</label>
+                    <input type="text" id="watermarkText" value="BETA" placeholder="BETA">
+                </div>
+                <div class="control-group">
+                    <label>Font Size (% of image)</label>
+                    <input type="number" id="fontSize" value="15" min="5" max="50" step="1">
+                </div>
+                <div class="control-group">
+                    <label>Opacity</label>
+                    <input type="range" id="opacity" min="0.05" max="0.5" step="0.05" value="0.25">
+                    <span class="range-value" id="opacityValue">25%</span>
+                </div>
+                <div class="control-group">
+                    <label>Color</label>
+                    <select id="color">
+                        <option value="rgba(255,255,255,OPACITY)">White</option>
+                        <option value="rgba(200,200,200,OPACITY)">Light Gray</option>
+                        <option value="rgba(150,150,150,OPACITY)">Gray</option>
+                        <option value="rgba(0,0,0,OPACITY)">Black</option>
+                    </select>
+                </div>
+                <div class="control-group">
+                    <label>Rotation (degrees)</label>
+                    <input type="number" id="rotation" value="-30" min="-90" max="90" step="5">
+                </div>
+                <div class="control-group">
+                    <label>Pattern</label>
+                    <select id="pattern">
+                        <option value="tile">Tiled</option>
+                        <option value="center">Center Only</option>
+                        <option value="diagonal">Diagonal Band</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="upload-area" id="uploadArea">
+            <div class="upload-icon">📁</div>
+            <div class="upload-text">Drop your image here or click to browse</div>
+            <div class="upload-hint">Supports JPG, PNG, WebP • All processing done locally</div>
+        </div>
+        <input type="file" id="fileInput" accept="image/*">
+
+        <div class="preview-container" id="previewContainer">
+            <div class="preview-header">
+                <h3>Preview</h3>
+                <span class="image-info" id="imageInfo"></span>
+            </div>
+            <div class="canvas-wrapper">
+                <canvas id="canvas"></canvas>
+            </div>
+            <div class="button-row">
+                <button class="btn btn-secondary" id="resetBtn">🔄 Load New Image</button>
+                <button class="btn btn-primary" id="applyBtn">✨ Apply Watermark</button>
+                <button class="btn btn-success" id="downloadBtn" style="display: none;">⬇️ Download Image</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const previewContainer = document.getElementById('previewContainer');
+        const imageInfo = document.getElementById('imageInfo');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const applyBtn = document.getElementById('applyBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const opacitySlider = document.getElementById('opacity');
+        const opacityValue = document.getElementById('opacityValue');
+
+        let originalImage = null;
+        let originalFileName = '';
+
+        // Opacity slider display
+        opacitySlider.addEventListener('input', () => {
+            opacityValue.textContent = Math.round(opacitySlider.value * 100) + '%';
+            if (originalImage) applyWatermark();
+        });
+
+        // Live preview on control changes
+        ['watermarkText', 'fontSize', 'rotation', 'color', 'pattern'].forEach(id => {
+            document.getElementById(id).addEventListener('change', () => {
+                if (originalImage) applyWatermark();
+            });
+        });
+
+        document.getElementById('watermarkText').addEventListener('input', () => {
+            if (originalImage) applyWatermark();
+        });
+
+        // Upload area interactions
+        uploadArea.addEventListener('click', () => fileInput.click());
+        
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const file = e.dataTransfer.files[0];
+            if (file && file.type.startsWith('image/')) {
+                handleFile(file);
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) handleFile(file);
+        });
+
+        function handleFile(file) {
+            originalFileName = file.name.replace(/\.[^/.]+$/, '');
+            const reader = new FileReader();
+            
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onload = () => {
+                    originalImage = img;
+                    canvas.width = img.width;
+                    canvas.height = img.height;
+                    
+                    imageInfo.textContent = `${img.width} × ${img.height} px`;
+                    
+                    uploadArea.style.display = 'none';
+                    previewContainer.classList.add('active');
+                    downloadBtn.style.display = 'none';
+                    
+                    // Draw original image first
+                    ctx.drawImage(img, 0, 0);
+                };
+                img.src = e.target.result;
+            };
+            
+            reader.readAsDataURL(file);
+        }
+
+        applyBtn.addEventListener('click', applyWatermark);
+
+        function applyWatermark() {
+            if (!originalImage) return;
+
+            const text = document.getElementById('watermarkText').value || 'BETA';
+            const fontSizePercent = parseFloat(document.getElementById('fontSize').value) || 15;
+            const opacity = parseFloat(opacitySlider.value);
+            const rotation = parseFloat(document.getElementById('rotation').value) * (Math.PI / 180);
+            const colorTemplate = document.getElementById('color').value;
+            const pattern = document.getElementById('pattern').value;
+
+            const color = colorTemplate.replace('OPACITY', opacity);
+
+            // Reset canvas with original image
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(originalImage, 0, 0);
+
+            // Calculate font size based on image dimensions
+            const baseDimension = Math.min(canvas.width, canvas.height);
+            const fontSize = Math.round(baseDimension * (fontSizePercent / 100));
+
+            ctx.font = `bold ${fontSize}px Arial, sans-serif`;
+            ctx.fillStyle = color;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+
+            const textMetrics = ctx.measureText(text);
+            const textWidth = textMetrics.width;
+            const textHeight = fontSize;
+
+            if (pattern === 'center') {
+                // Single centered watermark
+                ctx.save();
+                ctx.translate(canvas.width / 2, canvas.height / 2);
+                ctx.rotate(rotation);
+                ctx.fillText(text, 0, 0);
+                ctx.restore();
+            } else if (pattern === 'tile') {
+                // Tiled watermark pattern
+                const spacingX = textWidth * 1.5;
+                const spacingY = textHeight * 3;
+                
+                // Calculate diagonal to ensure full coverage when rotated
+                const diagonal = Math.sqrt(canvas.width ** 2 + canvas.height ** 2);
+                const startX = -diagonal / 2;
+                const startY = -diagonal / 2;
+                const endX = diagonal * 1.5;
+                const endY = diagonal * 1.5;
+
+                ctx.save();
+                ctx.translate(canvas.width / 2, canvas.height / 2);
+                ctx.rotate(rotation);
+                ctx.translate(-canvas.width / 2, -canvas.height / 2);
+
+                for (let y = startY; y < endY; y += spacingY) {
+                    for (let x = startX; x < endX; x += spacingX) {
+                        ctx.fillText(text, x, y);
+                    }
+                }
+                ctx.restore();
+            } else if (pattern === 'diagonal') {
+                // Diagonal band across center
+                ctx.save();
+                ctx.translate(canvas.width / 2, canvas.height / 2);
+                ctx.rotate(rotation);
+                
+                const bandWidth = Math.sqrt(canvas.width ** 2 + canvas.height ** 2);
+                const spacingX = textWidth * 1.2;
+                
+                for (let x = -bandWidth / 2; x < bandWidth / 2; x += spacingX) {
+                    ctx.fillText(text, x, 0);
+                }
+                ctx.restore();
+            }
+
+            downloadBtn.style.display = 'inline-flex';
+        }
+
+        downloadBtn.addEventListener('click', () => {
+            const link = document.createElement('a');
+            link.download = `${originalFileName}_watermarked.png`;
+            link.href = canvas.toDataURL('image/png', 1.0);
+            link.click();
+        });
+
+        resetBtn.addEventListener('click', () => {
+            originalImage = null;
+            originalFileName = '';
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            uploadArea.style.display = 'block';
+            previewContainer.classList.remove('active');
+            downloadBtn.style.display = 'none';
+            fileInput.value = '';
+        });
+    </script>
+</body>
+</html>
